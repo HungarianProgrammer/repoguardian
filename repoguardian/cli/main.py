@@ -124,25 +124,46 @@ def sarif_cmd(
 
 @app.command()
 def precommit(
-    server: str = typer.Option("http://127.0.0.1:8000", help="API base URL"),
-    fail_on: str = typer.Option("high", "--fail-on", help="Fail on or above: low|medium|high|critical"),
-    out: str = typer.Argument(".git/repoguardian.precommit.sarif", help="SARIF path (positional)"),
+    out: str = typer.Argument(
+        ".git/repoguardian.precommit.sarif",
+        help="SARIF path (positional)"
+    ),
+    level: str = typer.Option(
+        "high", "--level", "--fail-on", "-l",
+        help="Fail on or above this severity: low|medium|high|critical",
+        show_default=True,
+    ),
+    server: str = typer.Option(
+        "http://127.0.0.1:8000",
+        help="API base URL"
+    ),
 ):
-    """Pre-commit gate: analyze staged diff, write SARIF, exit 1 if threshold is met."""
-    severity_rank = {"low": 0, "minor": 0, "medium": 1, "major": 1, "high": 2, "critical": 2}
+    """
+    Pre-commit gate: analyze the staged diff, write SARIF,
+    and exit 1 if the worst finding severity meets/exceeds --level.
+    """
+    # Map severities to an orderable rank
+    severity_rank = {
+        "low": 0, "minor": 0,
+        "medium": 1, "major": 1,
+        "high": 2,
+        "critical": 3,
+    }
 
+    # 1) Get staged diff
     diff = git_diff_staged()
     typer.echo(f"[debug] diff length: {len(diff)}")
 
+    # 2) Call server
     payload = ReviewRequest(diff=diff).model_dump()
     r = requests.post(f"{server}/review", json=payload, timeout=30)
     r.raise_for_status()
     data = r.json()
 
-    sarif = data.get("sarif")
-    if not sarif:
-        sarif = _build_sarif_local(data.get("findings", []))
+    # 3) Ensure SARIF is present (fallback to local build)
+    sarif = data.get("sarif") or _build_sarif_local(data.get("findings", []))
 
+    # 4) Write SARIF
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         json.dump(sarif, f, ensure_ascii=False, indent=2)
@@ -150,11 +171,15 @@ def precommit(
     count = len(sarif.get("runs", [{}])[0].get("results", [])) if sarif else 0
     typer.secho(f"[sarif] wrote {out} with {count} results", fg=typer.colors.GREEN)
 
+    # 5) Gate on severity threshold
     findings = data.get("findings", [])
-    worst = max([severity_rank.get(f.get("severity", "low"), 0) for f in findings], default=0)
+    worst = max((severity_rank.get(f.get("severity", "low").lower(), 0) for f in findings), default=0)
     typer.echo(json.dumps(data, indent=2))
-    if worst >= severity_rank.get(fail_on, 2) and findings:
+
+    threshold = severity_rank.get(level.lower(), severity_rank["high"])
+    if findings and worst >= threshold:
         raise typer.Exit(code=1)
+
 
 if __name__ == "__main__":
     app()
