@@ -1,0 +1,114 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "RepoGuardian",
+          "informationUri": "https://example.local/repoguardian",
+          "rules": [
+            {
+              "id": "style/todo-left",
+              "shortDescription": {
+                "text": "style todo-left"
+              },
+              "fullDescription": {
+                "text": "style/todo-left"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "style/print-debug",
+              "shortDescription": {
+                "text": "style print-debug"
+              },
+              "fullDescription": {
+                "text": "style/print-debug"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "security/hardcoded-secret",
+              "shortDescription": {
+                "text": "security hardcoded-secret"
+              },
+              "fullDescription": {
+                "text": "security/hardcoded-secret"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "style/todo-left",
+          "level": "note",
+          "message": {
+            "text": "TODO left in code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "sample.py"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "style/print-debug",
+          "level": "note",
+          "message": {
+            "text": "Debug print statement found"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "sample.py"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "security/hardcoded-secret",
+          "level": "warning",
+          "message": {
+            "text": "Hardcoded secret found"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "sample.py"
+                },
+                "region": {
+                  "startLine": 2,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

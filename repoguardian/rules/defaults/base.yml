@@ -1,0 +1,10 @@
+id: defaults
+guidelines:
+  - name: PEP8
+    link: https://peps.python.org/pep-0008/
+  - name: Google Python Style Guide
+    link: https://google.github.io/styleguide/pyguide.html
+severity_map:
+  style/todo-left: low
+  style/print-debug: medium
+  security/hardcoded-secret: high
